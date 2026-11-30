@@ -1,0 +1,16 @@
+The late-dir check takes cacheTime from the precise clock, then about 2ms later
+creates 64x64/apps and expects it to be newer than the icon cache. File timestamps
+come from the coarse kernel clock, which can trail cacheTime by up to a tick, so the
+directory may look older than the cache and its icon isn't found. Set its mtime
+explicitly, like the test already does for its other directories.
+
+--- a/tests/icon_resolver_cache_test.cpp
++++ b/tests/icon_resolver_cache_test.cpp
+@@ -245,6 +245,7 @@
+     const fs::path lateDir = themeRoot / "64x64/apps";
+     fs::create_directories(lateDir);
+     writeFile(lateDir / "late-dir-app.png", "png");
++    fs::last_write_time(lateDir, cacheTime + std::chrono::hours(1));
+     resolver.invalidateMissingCache();
+     TEST_CHECK(resolver.resolve("late-dir-app", 48) == (lateDir / "late-dir-app.png").string());
+   }
