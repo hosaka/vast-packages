@@ -1,0 +1,89 @@
+# Template file for 'pi'
+pkgname=pi
+version=1.7.0
+revision=1
+archs="x86_64* aarch64*"
+hostmakedepends="nodejs"
+makedepends="libxcb-devel"
+depends="nodejs fd ripgrep"
+checkdepends="git fd ripgrep procps-ng"
+short_desc="Minimal and extensible coding agent harness"
+maintainer="Alex March <alex@hosaka.cc>"
+license="MIT"
+homepage="https://pi.dev"
+changelog="https://raw.githubusercontent.com/earendil-works/pi/refs/heads/main/packages/coding-agent/CHANGELOG.md"
+# the release source archive ships the model data, the tag archive doesn't
+distfiles="https://github.com/earendil-works/pi/releases/download/v${version}/pi-${version}-source.tar.gz"
+checksum=e563ac817144441720a91873451260509fea21769b570d5a155f71f34798267f
+nocross="native clipboard helper is built for the build host"
+
+do_configure() {
+	npm ci --ignore-scripts
+}
+
+do_build() {
+	# compile the X11 clipboard helper instead of shipping upstream's prebuilds
+	rm -r packages/tui/native/*/prebuilds
+	npm --prefix packages/tui run build:native:linux
+
+	# use the bundled model data instead of refreshing it from pi.dev
+	npm run build:offline
+
+	# unpack the files npm would publish for the packages that get installed
+	local pkg tarball
+	mkdir -p packed
+	for pkg in coding-agent tui; do
+		tarball=$(cd "packages/${pkg}" && npm pack --ignore-scripts --silent \
+			--pack-destination "${wrksrc}/packed")
+		mkdir -p "packed/${pkg}"
+		bsdtar -xzf "packed/${tarball}" -C "packed/${pkg}" --strip-components 1
+	done
+}
+
+do_check() {
+	# HOME is /tmp in the chroot, like upstream's test.sh keep it away from
+	# the /tmp paths that tests expect to see unabbreviated
+	export HOME="${wrksrc}/check-home" PI_OFFLINE=1 PI_NO_LOCAL_LLM=1
+	mkdir -p "${HOME}"
+	# skip the test that inspects upstream's arm64 prebuild, it was removed
+	(cd packages/tui && node --test --test-reporter=dot \
+		--test-skip-pattern="Linux ARM64 prebuild" test/*.test.ts)
+	npm test --workspace packages/coding-agent
+}
+
+do_install() {
+	# the CLI runs from an esbuild bundle that inlines its dependencies, and
+	# extensions import pi's own modules from it, install only what it reads
+	local nm=usr/lib/pi/node_modules f dir
+	local agent=${nm}/@earendil-works/pi-coding-agent tui=${nm}/@earendil-works/pi-tui
+
+	# the system prompt points the model at the README, docs and examples
+	for f in package.json README.md CHANGELOG.md docs examples dist/bundle \
+		dist/modes/interactive/theme dist/modes/interactive/assets dist/core/export-html; do
+		dir=$(dirname "${f}")
+		vmkdir "${agent}/${dir}"
+		vcopy "packed/coding-agent/${f}" "${agent}/${dir}"
+	done
+
+	# resolved only to find the native clipboard helper next to it
+	vinstall packed/tui/package.json 644 ${tui}
+	vinstall packed/tui/dist/index.js 644 ${tui}/dist
+	vmkdir ${tui}/native/linux
+	vcopy packed/tui/native/linux/prebuilds ${tui}/native/linux
+
+	# loaded by the bundle at runtime instead of being inlined
+	vmkdir ${nm}/@silvia-odwyer
+	vcopy node_modules/jiti ${nm}
+	vcopy node_modules/quickjs-wasi ${nm}
+	vcopy node_modules/@silvia-odwyer/photon-node ${nm}/@silvia-odwyer
+
+	# type declarations and source maps aren't used at runtime
+	find "${DESTDIR}/${nm}" -type f \( -name '*.map' -o -name '*.d.ts' \
+		-o -name '*.d.mts' -o -name '*.d.cts' \) -delete
+
+	vmkdir usr/bin
+	ln -s /usr/lib/pi/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js \
+		"${DESTDIR}/usr/bin/pi"
+
+	vlicense LICENSE
+}
