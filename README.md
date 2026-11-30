@@ -2,7 +2,6 @@
 
 [![Void Linux](https://img.shields.io/badge/Void_Linux-%23458161.svg?style=flat-square&logo=voidlinux&logoColor=white)](https://voidlinux.org/)
 [![x86_64-glibc](https://img.shields.io/badge/x86__64-glibc-478061?style=flat-square)](#)
-
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 This repository contains my personal XBPS source packages collection to build binary packages for the Void Linux distribution. It mainly contains packages that cannot get accepted in the official [void-packages](https://github.com/void-linux/void-packages) repository according to the [Manual](https://github.com/void-linux/void-packages/blob/master/Manual.md).
@@ -31,6 +30,7 @@ When a package can be submitted to the official repos, a PR is opened. If and wh
 
 - `bob`: [PR](https://github.com/void-linux/void-packages/pull/59155) [Merged](https://github.com/void-linux/void-packages/blob/master/srcpkgs/bob/template)
 - `just-lsp`: [PR](https://github.com/void-linux/void-packages/pull/59161) [Merged](https://github.com/void-linux/void-packages/blob/master/srcpkgs/just-lsp/template)
+- `miru`: [PR](https://github.com/void-linux/void-packages/pull/63256)
 - `openpgp-card-tools-git`: [PR](https://github.com/void-linux/void-packages/pull/58914) [Merged](https://github.com/void-linux/void-packages/blob/master/srcpkgs/openpgp-card-tool-git/template)
 - `prek`: [PR](https://github.com/void-linux/void-packages/pull/59152) [Merged](https://github.com/void-linux/void-packages/blob/master/srcpkgs/prek/template)
 - `yaml-language-server`: [PR](https://github.com/void-linux/void-packages/pull/59196) [Merged](https://github.com/void-linux/void-packages/blob/master/srcpkgs/yaml-language-server/template)
