@@ -1,0 +1,27 @@
+# Template file for 'gez'
+pkgname=gez
+version=0.1.0
+revision=1
+build_style=zig-build
+configure_args="-Dpie"
+hostmakedepends="pkg-config wayland-devel zig0.17"
+makedepends="libglvnd-devel libxkbcommon-devel wayland-devel"
+# GLFW opens the window system's libraries itself, so they aren't picked up as shlibs
+depends="libglvnd libxkbcommon wayland"
+short_desc="Gameboy Emulator in Zig"
+maintainer="Alex March <alex@hosaka.cc>"
+license="MIT"
+homepage="https://code.hosaka.cc/hosaka/gez"
+distfiles="https://code.hosaka.cc/hosaka/gez/archive/v${version}.tar.gz"
+checksum=0a345cc3ebc326cb202416221884eda6c652e000301fa4bfa8e89b0efef041e5
+
+post_install() {
+	vlicense LICENSE
+	vinstall assets/gez.desktop 644 usr/share/applications
+	for size in 16 22 24 32 48 64 128 256 512; do
+		vinstall assets/icons/gez-${size}x${size}.png 644 \
+			usr/share/icons/hicolor/${size}x${size}/apps gez.png
+	done
+	# the test ROM runner is for gez's own development
+	# rm ${DESTDIR}/usr/bin/gez-headless
+}
