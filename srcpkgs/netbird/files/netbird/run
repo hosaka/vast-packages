@@ -1,0 +1,7 @@
+#!/bin/sh
+# NB_* variables override the daemon's flags, e.g. NB_LOG_LEVEL=debug
+set -a
+[ -r ./conf ] && . ./conf
+set +a
+exec 2>&1
+exec netbird service run --log-file console

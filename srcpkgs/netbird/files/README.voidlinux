@@ -1,0 +1,20 @@
+The NetBird daemon runs as the runit service "netbird":
+
+    # ln -s /etc/sv/netbird /var/service/
+    $ netbird up
+
+The "netbird service" subcommands other than "run" are removed, they
+install and control the daemon through a SysV init script. Flags upstream
+persists with "netbird service install" go in /etc/sv/netbird/conf.
+
+The daemon logs to stdout, which vlogger hands to syslog. Every daemon flag
+has an NB_* environment variable that overrides it. Set them in
+/etc/sv/netbird/conf, one per line, and restart the service:
+
+    NB_LOG_LEVEL=debug
+    NB_MANAGEMENT_URL=https://netbird.example.com
+    # write a log file again, "netbird debug bundle" collects it
+    NB_LOG_FILE=/var/log/netbird/client.log
+
+See https://docs.netbird.io/client/environment-variables for the full list.
+Profiles and state are kept in /var/lib/netbird.

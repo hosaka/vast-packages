@@ -1,0 +1,112 @@
+# Template file for 'netbird'
+pkgname=netbird
+version=0.84.1
+revision=1
+build_style=go
+go_import_path=github.com/netbirdio/netbird
+go_package="${go_import_path}/combined ${go_import_path}/client
+ ${go_import_path}/client/ui"
+go_build_tags="pkcs11 production"
+go_ldflags="-X ${go_import_path}/version.version=${version}"
+# the rest of the client suite needs root, upstream runs these without it
+make_check_target="./client/internal/certproof/... ./client/internal/pkcs11/...
+ ./client/ui/authsession/... ./client/ui/i18n/... ./client/ui/preferences/...
+ ./client/ui/services/... ./combined/..."
+hostmakedepends="pkg-config pnpm"
+makedepends="gtk4-devel libwebkitgtk60-devel libX11-devel cairo-devel"
+short_desc="WireGuard-based overlay network"
+maintainer="Alex March <alex@hosaka.cc>"
+license="AGPL-3.0-only, BSD-3-Clause"
+homepage="https://netbird.io"
+changelog="https://github.com/netbirdio/netbird/releases"
+distfiles="https://github.com/netbirdio/netbird/archive/refs/tags/v${version}.tar.gz"
+checksum=57edadc2f5f05cf906bb2a8630ee04f5a59d918bd6ae73dde1f4e16fd4db8ff1
+nocross="wails3 binding generator links against the target's GTK4 and WebKitGTK"
+system_accounts="_netbird"
+_netbird_homedir="/var/lib/netbird-server"
+make_dirs="
+ /etc/netbird-server 0750 root _netbird
+ /var/lib/netbird-server 0750 _netbird _netbird"
+
+post_patch() {
+	# runit manages the daemon, keep only "service run"
+	vsed -i client/cmd/service.go \
+		-e 's/serviceCmd.AddCommand(runCmd, .*)/serviceCmd.AddCommand(runCmd)/'
+}
+
+post_configure() {
+	# the frontend imports bindings generated from the go services in UI
+	# use the generator release that matches the wails runtime
+	local wails_version
+	wails_version=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)
+	GOBIN="${wrksrc}/.wails3" go install -modcacherw \
+		"github.com/wailsapp/wails/v3/cmd/wails3@${wails_version}"
+
+	(cd client/ui/frontend && pnpm --pm-on-fail=ignore install --frozen-lockfile)
+}
+
+pre_build() {
+	# netbird-ui embeds the built frontend
+	(cd client/ui && "${wrksrc}/.wails3/wails3" generate bindings -clean=true -ts)
+	(cd client/ui/frontend && pnpm --pm-on-fail=ignore build)
+}
+
+do_install() {
+	# go install names binaries after their package directory
+	vbin "${GOPATH}/bin/combined" netbird-server
+	vbin "${GOPATH}/bin/client" netbird
+	vbin "${GOPATH}/bin/ui" netbird-ui
+}
+
+post_install() {
+	vlicense LICENSE
+	vsv netbird-server
+	vdoc "${FILESDIR}/README-server.voidlinux" README.voidlinux
+
+	# the client keeps its state in /var/lib/netbird, so we use netbird-server
+	vsed -i combined/config.yaml.example \
+		-e 's|"/var/lib/netbird/"|"/var/lib/netbird-server/"|'
+	vsconf combined/config.yaml.example config.yaml
+
+	local shell
+	for shell in bash fish zsh; do
+		"${DESTDIR}/usr/bin/netbird" completion ${shell} > "netbird.${shell}"
+	done
+}
+
+netbird-client_package() {
+	short_desc+=" - client"
+	license="BSD-3-Clause"
+
+	pkg_install() {
+		vlicense LICENSE
+		vsv netbird
+		vdoc "${FILESDIR}/README.voidlinux"
+
+		vmove usr/bin/netbird
+
+		local shell
+		for shell in bash fish zsh; do
+			vcompletion "netbird.${shell}" ${shell} netbird
+		done
+	}
+}
+
+netbird-ui_package() {
+	short_desc+=" - desktop UI"
+	license="BSD-3-Clause"
+	depends="netbird-client-${version}_${revision} xdg-utils"
+
+	pkg_install() {
+		vlicense LICENSE
+		vmove usr/bin/netbird-ui
+
+		vinstall client/ui/build/appicon.png 644 usr/share/pixmaps netbird.png
+		# named after the GTK application ID so compositors match the window
+		vinstall client/ui/build/linux/netbird.desktop 644 \
+			usr/share/applications org.wails.netbird.desktop
+		# names the pkexec prompt for settings that need root
+		vinstall client/ui/build/linux/polkit/io.netbird.settings.policy 644 \
+			usr/share/polkit-1/actions
+	}
+}

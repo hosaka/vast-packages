@@ -1,0 +1,11 @@
+The service runs as _netbird and keeps its data in /var/lib/netbird-server.
+Start from the example configuration, at least exposedAddress and
+authSecret have to be set:
+
+    # install -m 640 -g _netbird /usr/share/examples/netbird/config.yaml \
+        /etc/netbird-server/config.yaml
+    # ln -s /etc/sv/netbird-server /var/service/
+
+It listens on :443 (TCP) and :3478 (UDP, STUN) by default. See
+https://docs.netbird.io/selfhosted/selfhosted-guide for the rest of the
+setup.

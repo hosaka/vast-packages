@@ -1,0 +1,6 @@
+#!/bin/sh
+exec 2>&1
+# drop to _netbird but keep the right to bind the default :443
+exec setpriv --reuid=_netbird --regid=_netbird --init-groups \
+	--inh-caps=+net_bind_service --ambient-caps=+net_bind_service \
+	netbird-server --config /etc/netbird-server/config.yaml
