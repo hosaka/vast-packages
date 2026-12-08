@@ -1,0 +1,22 @@
+# Template file for 'limen'
+pkgname=limen
+version=0.1.0
+revision=1
+build_style=zig-build
+hostmakedepends="zig0.17"
+depends="limine"
+short_desc="Keep the Limine boot menu in sync with the installed kernels"
+maintainer="Alex March <alex@hosaka.cc>"
+license="GPL-3.0-or-later"
+homepage="https://code.hosaka.cc/hosaka/limen"
+changelog="https://code.hosaka.cc/hosaka/limen/raw/branch/main/CHANGELOG.md"
+distfiles="https://code.hosaka.cc/hosaka/limen/archive/v${version}.tar.gz"
+checksum=1379163e0c98fd4bb86320e3da7dd75add76096a657767d19d0fe1eab796521f
+conf_files="/etc/limen.conf"
+
+post_install() {
+	vinstall dist/void/kernel.d/post-install/60-limen 755 etc/kernel.d/post-install
+	vmkdir etc/kernel.d/post-remove
+	ln -s ../post-install/60-limen ${DESTDIR}/etc/kernel.d/post-remove/60-limen
+	vconf dist/limen.conf
+}
