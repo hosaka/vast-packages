@@ -29,7 +29,7 @@ jobs:
 
     container:
       image: ghcr.io/void-linux/void-glibc-full:latest
-      options: --privileged --platform linux/amd64
+      options: --platform linux/amd64
       env:
         FORGEJO_URL: https://code.hosaka.cc
         VOID_PACKAGES_REPO: https://code.hosaka.cc/github/void-packages.git
@@ -48,7 +48,7 @@ jobs:
           # zstd: compressesing cache with zstd instead of gzip
           xbps-install -Syu xbps && xbps-install -yu && xbps-install -y sudo bash curl git jq nodejs xtools zstd
           # create non-root user
-          useradd -G xbuilder -M builder
+          useradd -M builder
 
       - name: Checkout repository
         run: |
