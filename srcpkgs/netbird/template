@@ -1,6 +1,6 @@
 # Template file for 'netbird'
 pkgname=netbird
-version=0.84.1
+version=0.85.0
 revision=1
 build_style=go
 go_import_path=github.com/netbirdio/netbird
@@ -20,7 +20,7 @@ license="AGPL-3.0-only, BSD-3-Clause"
 homepage="https://netbird.io"
 changelog="https://github.com/netbirdio/netbird/releases"
 distfiles="https://github.com/netbirdio/netbird/archive/refs/tags/v${version}.tar.gz"
-checksum=57edadc2f5f05cf906bb2a8630ee04f5a59d918bd6ae73dde1f4e16fd4db8ff1
+checksum=3ba36721ce69ccba261ee0b977eb75e75536328dbfdf2d58c1cc8b1ecc7575f9
 nocross="wails3 binding generator links against the target's GTK4 and WebKitGTK"
 system_accounts="_netbird"
 _netbird_homedir="/var/lib/netbird-server"
