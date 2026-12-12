@@ -1,6 +1,6 @@
 # Template file for 'limen'
 pkgname=limen
-version=0.3.0
+version=0.4.0
 revision=1
 build_style=zig-build
 hostmakedepends="zig0.17"
@@ -11,7 +11,7 @@ license="GPL-3.0-or-later"
 homepage="https://code.hosaka.cc/hosaka/limen"
 changelog="https://code.hosaka.cc/hosaka/limen/raw/branch/main/CHANGELOG.md"
 distfiles="https://code.hosaka.cc/hosaka/limen/archive/v${version}.tar.gz"
-checksum=250ba92f2bc87ed5cdd370e28a072c0c41f36cf3da715a205e3b9b003bea6e40
+checksum=3b7ab6206ed85efd15b8bb74bfa3582b4b88e998e1938e5abd50786706941026
 conf_files="/etc/limen.conf"
 
 post_install() {
