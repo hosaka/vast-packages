@@ -1,0 +1,90 @@
+The xbps-src user namespace only maps the build user's uid and gid. Other
+supplementary groups show up as the overflow gid, and chown or ACL entries
+for unmapped ids fail with EINVAL. Skip those groups and the extended ACL
+checks whose fixture ids aren't mapped.
+
+--- a/tests/permission_service_test.cpp
++++ b/tests/permission_service_test.cpp
+@@ -46,6 +46,11 @@
+     return value;
+   }
+   unsigned mode(const fs::path& path) { return metadata(path).st_mode & 07777; }
++  gid_t unmappedGid() {
++    gid_t gid = 65534;
++    std::ifstream("/proc/sys/kernel/overflowgid") >> gid;
++    return gid;
++  }
+   unsigned probeSpecialBits() {
+     Fixture fixture;
+     const auto file = fixture.root / "mode-probe";
+@@ -195,6 +200,7 @@
+     TEST_CHECK(count >= 0);
+     std::vector<gid_t> groups(static_cast<std::size_t>(count));
+     TEST_CHECK(::getgroups(count, groups.data()) >= 0);
++    std::erase(groups, unmappedGid());
+     for (const auto group : groups) {
+       if (group == metadata(file).st_gid) {
+         continue;
+@@ -229,6 +235,7 @@
+     TEST_CHECK(count >= 0);
+     std::vector<gid_t> groups(static_cast<std::size_t>(count));
+     TEST_CHECK(::getgroups(count, groups.data()) >= 0);
++    std::erase(groups, unmappedGid());
+     const auto targetGroup = metadata(file).st_gid;
+     for (const auto group : groups) {
+       if (group == targetGroup) {
+@@ -375,6 +382,7 @@
+     TEST_CHECK(count >= 0);
+     std::vector<gid_t> groups(static_cast<std::size_t>(count));
+     TEST_CHECK(::getgroups(count, groups.data()) >= 0);
++    std::erase(groups, unmappedGid());
+     for (const auto group : groups) {
+       if (group == metadata(a).st_gid) {
+         continue;
+@@ -508,6 +516,7 @@
+     TEST_CHECK(count >= 0);
+     std::vector<gid_t> groups(static_cast<std::size_t>(count));
+     TEST_CHECK(::getgroups(count, groups.data()) >= 0);
++    std::erase(groups, unmappedGid());
+     const auto other = std::ranges::find_if(groups, [](gid_t group) { return group != ::getegid(); });
+     if (other == groups.end()) {
+       return;
+@@ -757,6 +766,7 @@
+     TEST_CHECK(count >= 0);
+     std::vector<gid_t> groups(static_cast<std::size_t>(count));
+     TEST_CHECK(::getgroups(count, groups.data()) >= 0);
++    std::erase(groups, unmappedGid());
+     groups.insert(groups.begin(), ::getegid());
+     S service;
+     for (const auto group : groups) {
+@@ -859,6 +869,19 @@
+     pump.settle(service);
+     TEST_CHECK(service.snapshot().info && service.snapshot().info->acl);
+   }
++  bool idMapped(const char* map, unsigned long id) {
++    std::ifstream input(map);
++    for (unsigned long inside = 0, outside = 0, count = 0; input >> inside >> outside >> count;) {
++      if (id >= inside && id - inside < count) {
++        return true;
++      }
++    }
++    return false;
++  }
++  bool aclFixtureIdsMapped() {
++    return idMapped("/proc/self/uid_map", 21000) && idMapped("/proc/self/uid_map", 21002)
++        && idMapped("/proc/self/uid_map", ::geteuid() + 20000UL) && idMapped("/proc/self/gid_map", 22000);
++  }
+   bool probeAclSupport() {
+     Fixture fixture;
+     const auto file = fixture.root / "acl-probe";
+@@ -1352,7 +1375,9 @@
+   recursiveReplacementDuringCollection(pump);
+   recursiveCancellationAndLimits(pump);
+   recursiveItemLimit(pump);
+-  if (probeAclSupport()) {
++  if (!aclFixtureIdsMapped()) {
++    std::println("Extended ACL checks skipped: fixture ids are not mapped in this user namespace");
++  } else if (probeAclSupport()) {
+     aclEditing(pump);
+     defaultAcls(pump);
+     aclStaleSourcesAndCancellation(pump);
