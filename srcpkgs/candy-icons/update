@@ -1,0 +1,2 @@
+site="https://api.opendesktop.org/ocs/v1/content/data/1305251?format=json"
+pattern='"version":"\K[\d.]+(?=")'
