@@ -1,6 +1,6 @@
 # Template file for 'gomi'
 pkgname=gomi
-version=1.14.1
+version=1.14.2
 revision=1
 build_style=go
 go_import_path=github.com/babarot/gomi
@@ -11,7 +11,7 @@ license="MIT"
 homepage="https://gomi.dev"
 changelog="https://raw.githubusercontent.com/babarot/gomi/main/CHANGELOG.md"
 distfiles="https://github.com/babarot/gomi/archive/refs/tags/v${version}.tar.gz"
-checksum=c93afd2aaf191d332a0c57da5503b37f36907c805716718071b3b1fcf15263ca
+checksum=3a87d46ee83b878dbeb3a2e0ab4be1fccdf795b27abb215ecce4b2eb67af1e23
 
 post_install() {
 	vlicense LICENSE
