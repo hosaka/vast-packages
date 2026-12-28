@@ -1,0 +1,119 @@
+name: Check for package updates
+
+on:
+  schedule:
+    # daily at 21:00 UTC
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+jobs:
+  update-check:
+    runs-on: linux-amd64
+    timeout-minutes: 15
+
+    container:
+      image: ghcr.io/void-linux/void-glibc-full:latest
+      options: --platform linux/amd64
+      env:
+        FORGEJO_URL: https://code.hosaka.cc
+        VOID_PACKAGES_REPO: https://code.hosaka.cc/github/void-packages.git
+        XBPS_MIRROR_URL: mirror.hosaka.cc/voidlinux
+
+    steps:
+      - name: Prepare container
+        run: |
+          # switch to our own mirror (upstream uses a repo-ci.voidlinux.org instead)
+          mkdir -p /etc/xbps.d && cp /usr/share/xbps.d/*-repository-*.conf /etc/xbps.d/
+          sed -i "s|repo-default.voidlinux.org|$XBPS_MIRROR_URL|g" /etc/xbps.d/*-repository-*.conf
+          # install dependencies
+          xbps-install -Syu xbps && xbps-install -yu && xbps-install -y sudo bash curl git jq
+          # xbps-src refuses to run as root
+          useradd -M builder
+
+      - name: Checkout repository
+        run: |
+          git clone --no-checkout --filter=tree:0 "$FORGEJO_URL/$FORGEJO_REPOSITORY.git" .
+          git config --global --add safe.directory "$PWD"
+          git checkout "$FORGEJO_SHA"
+
+      - name: Setup void-packages
+        run: git clone --depth=1 "$VOID_PACKAGES_REPO"
+
+      - name: Check for updates
+        run: |
+          # outdated packages are printed to stdout, failed checks to stderr
+          if ! XBPS_DISTDIR=$PWD/void-packages sudo -Eu builder scripts/update-check.sh > outdated.txt 2> failed.txt; then
+            cat failed.txt >&2
+            exit 1
+          fi
+
+          if [ -s outdated.txt ]; then
+            echo "Outdated packages:"
+            cat outdated.txt
+          else
+            echo "All packages are up to date"
+          fi
+          if [ -s failed.txt ]; then
+            echo "Failed checks:"
+            cat failed.txt
+          fi
+
+      # one permanently open issue lists everything that is outdated
+      - name: Report outdated packages
+        shell: bash
+        env:
+          FORGEJO_TOKEN: ${{ forgejo.token }}
+        run: |
+          title="Outdated Packages"
+
+          # request <method> <path> [json]
+          request() {
+            curl --silent --show-error --fail --request "$1" \
+              --header "Authorization: token $FORGEJO_TOKEN" \
+              --header "Content-Type: application/json" \
+              ${3:+--data "$3"} \
+              "$FORGEJO_URL/api/v1/repos/$FORGEJO_REPOSITORY$2"
+          }
+
+          # body <text> - wrap the text into a JSON request body
+          body() {
+            jq --null-input --arg text "$1" '{body: $text}'
+          }
+
+          # code <file> - print the file as a code block
+          code() {
+            printf '```\n%s\n```\n' "$(cat "$1")"
+          }
+
+          report=$(
+            if [ -s outdated.txt ]; then
+              code outdated.txt
+            else
+              echo "All packages are up to date."
+            fi
+            if [ -s failed.txt ]; then
+              printf '\nFailed checks:\n'
+              code failed.txt
+            fi
+          )
+
+          issue=$(request GET "/issues?state=open&type=issues&limit=50" \
+            | jq --arg title "$title" '[.[] | select(.title == $title)][0] // empty')
+          number=$(jq --raw-output '.number // empty' <<< "$issue")
+
+          if [ -z "$number" ]; then
+            data=$(body "$report" | jq --arg title "$title" --arg owner "${FORGEJO_REPOSITORY%%/*}" \
+              '. + {title: $title, assignees: [$owner]}')
+            request POST "/issues" "$data" | jq --raw-output '"Opened issue #\(.number)"'
+            exit 0
+          fi
+
+          # editing the issue does not notify anyone, only comment does
+          new=$(jq --raw-output '.body' <<< "$issue" | tr -d '\r' \
+            | grep --invert-match --line-regexp --fixed-strings --file=- outdated.txt || true)
+          request PATCH "/issues/$number" "$(body "$report")" > /dev/null
+          if [ -n "$new" ]; then
+            echo "$new" > new.txt
+            request POST "/issues/$number/comments" "$(body "$(code new.txt)")" > /dev/null
+          fi
+          echo "Updated issue #$number"

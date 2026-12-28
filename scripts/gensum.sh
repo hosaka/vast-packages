@@ -63,7 +63,7 @@ for f in $distfiles; do
   file="${f#*>}"
   file="${file##*/}"
 
-  echo "Fetching $url" >&2
+  echo "gensum: fetching $url" >&2
   sum=$(curl --silent --fail --location "$url" | sha256sum | cut -d' ' -f1)
   sums+="${sum}\n "
 done
