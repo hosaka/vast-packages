@@ -1,9 +1,9 @@
 # Template file for 'luciole'
 pkgname=luciole
-version=1.2.0
+version=1.3.0
 revision=1
 build_style=meson
-configure_args="-Dwerror=false -Dbuild_revision=${version}_${revision}"
+configure_args="-Dbuild_revision=${version}_${revision}"
 # fsync-heavy tests can outlast the 30s default when run in parallel
 make_check_args="--timeout-multiplier 3"
 hostmakedepends="pkg-config wayland-devel"
@@ -27,7 +27,7 @@ license="MIT"
 homepage="https://docs.noctalia.dev/luciole/"
 changelog="https://noctalia.dev/changelogs/luciole/v${version}"
 distfiles="https://github.com/noctalia-dev/luciole/archive/refs/tags/v${version}.tar.gz"
-checksum=129c5b0073b920964cb254d49a4f365b8891a1c38d558cb1e902275323160e08
+checksum=bf7ff42de103eeb4cf6a6a0dc26fef6b5a6dcbe9d4f2c7ac0fb3c5928e876abd
 make_check_pre="env HOME=${wrksrc}/fake-home"
 
 build_options="bat bubblewrap ffmpeg image_loaders poppler sevenzip smb"
