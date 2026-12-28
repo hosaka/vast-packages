@@ -87,7 +87,10 @@ jobs:
 
           report=$(
             if [ -s outdated.txt ]; then
-              code outdated.txt
+              echo "Pending updates:"
+              while read -r pkg old _ new; do
+                echo "- [ ] $pkg $old -> [$new]($(scripts/release-url.sh "$pkg" "$new"))"
+              done < outdated.txt
             else
               echo "All packages are up to date."
             fi
@@ -97,9 +100,8 @@ jobs:
             fi
           )
 
-          issue=$(request GET "/issues?state=open&type=issues&limit=50" \
-            | jq --arg title "$title" '[.[] | select(.title == $title)][0] // empty')
-          number=$(jq --raw-output '.number // empty' <<< "$issue")
+          number=$(request GET "/issues?state=open&type=issues&limit=50" \
+            | jq --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
 
           if [ -z "$number" ]; then
             data=$(body "$report" | jq --arg title "$title" --arg owner "${FORGEJO_REPOSITORY%%/*}" \
@@ -108,12 +110,5 @@ jobs:
             exit 0
           fi
 
-          # editing the issue does not notify anyone, only comment does
-          new=$(jq --raw-output '.body' <<< "$issue" | tr -d '\r' \
-            | grep --invert-match --line-regexp --fixed-strings --file=- outdated.txt || true)
           request PATCH "/issues/$number" "$(body "$report")" > /dev/null
-          if [ -n "$new" ]; then
-            echo "$new" > new.txt
-            request POST "/issues/$number/comments" "$(body "$(code new.txt)")" > /dev/null
-          fi
           echo "Updated issue #$number"
