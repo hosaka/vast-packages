@@ -1,0 +1,2 @@
+# pinned until Void has Rust 1.100, see https://code.hosaka.cc/hosaka/vast-packages/pulls/83
+ignore="*"
