@@ -1,19 +1,17 @@
 # Template file for 'opencode'
 pkgname=opencode
-version=1.19.6
+version=2.6.7
 revision=1
 hostmakedepends="nodejs python3"
+depends="ripgrep"
 short_desc="Open source coding agent"
 maintainer="Alex March <alex@hosaka.cc>"
 license="MIT"
 homepage="https://opencode.ai"
 distfiles="https://github.com/anomalyco/opencode/archive/refs/tags/v${version}.tar.gz"
-checksum=0dfc7c58a82a1f9ca635ebcfe8aad594009edb22a5ef752719d2b89fbe5918b8
+checksum=0f77d5d2b259c8149bc89bbb5ef4d18cc659f336c64bca553aa8f103f2ef1f1c
+# stripping drops the app bun embeds in the binary
 nostrip=yes
-
-build_options="nowebui"
-build_options_default="nowebui"
-desc_option_nowebui="Build without embedded Web UI"
 
 export OPENCODE_VERSION=${version}
 
@@ -21,14 +19,15 @@ do_build() {
 	# use the bun release upstream pins, a newer one may not accept its lockfile and patches
 	npm install -g --allow-scripts=bun "$(node -p 'require("./package.json").packageManager')"
 	bun install --frozen-lockfile --cpu=x64 --os=linux
-	packages/opencode/script/build.ts --single $(vopt_if nowebui --skip-embed-web-ui)
+	# the web UI is a separate Rust app since 2.x, build.ts can only embed a prebuilt one
+	packages/cli/script/build.ts --single --skip-install --skip-ripgrep --skip-web-ui
 }
 
 # do_check() {
-# 	bun test --cwd packages/opencode
+# 	bun run --cwd packages/cli test
 # }
 
 do_install() {
 	vlicense LICENSE
-	vbin packages/opencode/dist/opencode-linux-x64/bin/opencode
+	vbin packages/cli/dist/cli-linux-x64/bin/opencode
 }
