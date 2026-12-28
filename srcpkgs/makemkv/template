@@ -1,6 +1,6 @@
 # Template file for 'makemkv'
 pkgname=makemkv
-version=2.0.0
+version=2.1.0
 revision=1
 archs="x86_64 i686 aarch64 armv7l"
 create_wrksrc=yes
@@ -17,8 +17,8 @@ homepage="https://www.makemkv.com/"
 changelog="https://www.makemkv.com/download/history.html"
 distfiles="https://www.makemkv.com/download/makemkv-oss-${version}.tar.gz
  https://www.makemkv.com/download/makemkv-bin-${version}.tar.gz"
-checksum="435316b2d219eb48c880526557addd076b5f5e6de5171424c7651f9cac95b161
- f1265e74875a186efdfbbbec7459a64e969033515e53cbc4d805f0a374f0a124"
+checksum="352123e47030b2445817900f4553940935e973490831e5bae10dc724903f3161
+ 4f8b9d23bca6721193faf65be88acfa02513a7a683cb4deaf87cf17170c51b79"
 repository=nonfree
 # the EULA allows repackaging only with program files unchanged
 restricted=yes
