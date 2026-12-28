@@ -1,6 +1,6 @@
 # Template file for 'vicinae'
 pkgname=vicinae
-version=0.30.1
+version=0.31.2
 revision=1
 build_style=cmake
 configure_args="-DCMAKE_BUILD_TYPE=Release -DLTO=ON
@@ -17,7 +17,7 @@ maintainer="Alex March <alex@hosaka.cc>"
 license="GPL-3.0-or-later"
 homepage="https://github.com/vicinaehq/vicinae"
 distfiles="https://github.com/vicinaehq/vicinae/archive/refs/tags/v${version}.tar.gz"
-checksum=cbbf86706e36b038ebfd69fda68fa3e0081d520e44cf8663ba05cc122e51ab8a
+checksum=b7581eac665d6ddf706a7ce8c83408822c106ca557e0a601e17b2d95a62e5f4b
 
 if [ "$XBPS_CHECK_PKGS" ]; then
 	configure_args+=" -DBUILD_TESTS=ON"
@@ -27,6 +27,8 @@ do_check() {
 	build/bin/vicinae-glyph-tests
 	build/bin/vicinae-fuzzy-tests
 	QT_QPA_PLATFORM=offscreen build/bin/vicinae-document-tests
+	QT_QPA_PLATFORM=offscreen build/bin/vicinae-notes-tests
+	build/bin/vicinae-color-tests
 	build/bin/xdgpp-tests
 	build/bin/scriptcommand-tests
 	build/bin/vicinae-file-indexer-tests
