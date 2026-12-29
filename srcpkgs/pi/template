@@ -1,6 +1,6 @@
 # Template file for 'pi'
 pkgname=pi
-version=1.7.0
+version=1.12.0
 revision=1
 archs="x86_64* aarch64*"
 hostmakedepends="nodejs"
@@ -14,7 +14,7 @@ homepage="https://pi.dev"
 changelog="https://raw.githubusercontent.com/earendil-works/pi/refs/heads/main/packages/coding-agent/CHANGELOG.md"
 # the release source archive ships the model data, the tag archive doesn't
 distfiles="https://github.com/earendil-works/pi/releases/download/v${version}/pi-${version}-source.tar.gz"
-checksum=e563ac817144441720a91873451260509fea21769b570d5a155f71f34798267f
+checksum=fd11c78280adc9c2c06e4c013e7639c598d4cc8e9a260c25160c294e7b64689d
 nocross="native clipboard helper is built for the build host"
 
 do_configure() {
